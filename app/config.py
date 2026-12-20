@@ -84,7 +84,12 @@ class Settings:
         self.ALGORITHM: str = "HS256"
         self.ACCESS_TOKEN_EXPIRE_MINUTES: int = _int("ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 24 * 7)
 
-        self.DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./open_doors.db")
+        db_url = os.getenv("DATABASE_URL", "sqlite:///./open_doors.db").strip()
+        if db_url.startswith("postgres://"):
+            db_url = "postgresql+psycopg://" + db_url[len("postgres://"):]
+        elif db_url.startswith("postgresql://"):
+            db_url = "postgresql+psycopg://" + db_url[len("postgresql://"):]
+        self.DATABASE_URL: str = db_url
         self.GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
         self.GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
