@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+__pycache__
+*.py[cod]
+*.db
+*.db-*
+*.sqlite*
+.env
+.env.*
+!.env.example
+.dev_secret_key
+.pytest_cache
+tests

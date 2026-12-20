@@ -7,9 +7,11 @@ deterministic hybrid NLP/scoring fallback grounded strictly in real database rec
 from __future__ import annotations
 
 import json
-import math
+import logging
 import re
-from datetime import datetime, timezone
+import threading
+import time
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.config import get_settings
@@ -21,6 +23,11 @@ try:
 except Exception:
     genai = None
     genai_types = None
+
+log = logging.getLogger("open_doors.ai")
+
+# Upper bound for one Gemini call, so a slow upstream cannot hold a request open.
+GEMINI_TIMEOUT_MS = 15_000
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -64,10 +71,15 @@ def _tokenize(text: str) -> set[str]:
     return expanded
 
 
+# Students are at RVCE, so "today" and "tomorrow" follow India time (no daylight saving).
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
 def days_until(dt: datetime) -> int:
-    now = datetime.now(timezone.utc)
-    delta = _ensure_utc(dt) - now
-    return max(0, math.ceil(delta.total_seconds() / 86400))
+    """Calendar days until a deadline in India time: 0 = closes today, 1 = tomorrow.
+    Counting whole days of hours instead would call something closing tomorrow "2 days left"."""
+    today = datetime.now(IST).date()
+    return max(0, (_ensure_utc(dt).astimezone(IST).date() - today).days)
 
 
 def urgency_badge(dt: datetime) -> str:
@@ -108,7 +120,14 @@ def serialize_opportunity_brief(opp: Opportunity, reg_count: int = 0) -> dict:
         "registrations_count": reg_count,
         "status": opp.status,
         "featured": bool(opp.featured),
+        # Imported listings: students register on the organiser's own site.
+        "is_external": bool(opp.is_external),
+        "external_url": opp.external_url if opp.is_external and _is_http(opp.external_url) else "",
     }
+
+
+def _is_http(url: Optional[str]) -> bool:
+    return bool(url) and bool(re.match(r"^https?://\S+$", url, re.I))
 
 
 def score_opportunity_for_user(opp: Opportunity, user: Optional[User]) -> dict:
@@ -234,8 +253,12 @@ def _get_gemini_client(override_key: Optional[str] = None):
     if not api_key or genai is None:
         return None, settings.GEMINI_MODEL
     try:
-        return genai.Client(api_key=api_key), settings.GEMINI_MODEL
+        http_options = None
+        if genai_types is not None and hasattr(genai_types, "HttpOptions"):
+            http_options = genai_types.HttpOptions(timeout=GEMINI_TIMEOUT_MS)
+        return genai.Client(api_key=api_key, http_options=http_options), settings.GEMINI_MODEL
     except Exception:
+        log.exception("Could not create Gemini client")
         return None, settings.GEMINI_MODEL
 
 
@@ -274,7 +297,7 @@ def _gemini_generate_json(
             last_err = exc
             continue
     if last_err:
-        print(f"[OpenDoors AI] Gemini call fell back to local RAG: {last_err}")
+        log.warning("Gemini call fell back to local RAG: %s", type(last_err).__name__)
     return None, primary_model
 
 
@@ -792,7 +815,37 @@ def generate_prep_roadmap(opp: Opportunity, user: Optional[User]) -> dict:
     }
 
 
+_SUMMARY_CACHE: Dict[tuple, Tuple[float, dict]] = {}
+_SUMMARY_LOCK = threading.Lock()
+_SUMMARY_TTL_SECONDS = 6 * 3600
+
+
 def summarize_event_discussion(
+    opp: Opportunity,
+    discussions: List[Any],
+    feedbacks: List[Any],
+) -> dict:
+    """Cached wrapper: the summary is only regenerated when the thread or feedback changes,
+    so viewing an event does not call Gemini every time."""
+    key = (
+        opp.id,
+        tuple(d.id for d in discussions),
+        tuple((f.id, f.rating, len(f.comment or "")) for f in feedbacks),
+    )
+    now = time.monotonic()
+    with _SUMMARY_LOCK:
+        hit = _SUMMARY_CACHE.get(key)
+        if hit and now - hit[0] < _SUMMARY_TTL_SECONDS:
+            return dict(hit[1])
+    result = _summarize_event_discussion_uncached(opp, discussions, feedbacks)
+    with _SUMMARY_LOCK:
+        if len(_SUMMARY_CACHE) > 2000:
+            _SUMMARY_CACHE.clear()
+        _SUMMARY_CACHE[key] = (now, result)
+    return dict(result)
+
+
+def _summarize_event_discussion_uncached(
     opp: Opportunity,
     discussions: List[Any],
     feedbacks: List[Any],

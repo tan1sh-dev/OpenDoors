@@ -22,3 +22,9 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local dev signing key and SQLite WAL side files
+.dev_secret_key
+.dev_secret_key.tmp
+*.db-wal
+*.db-shm

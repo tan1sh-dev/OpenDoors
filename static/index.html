@@ -3,331 +3,293 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OPEN DOORS – AI-Powered Student Opportunity Platform | RVCE (UN SDG 4)</title>
+  <title>Open Doors: every opportunity for RVCE students, before the deadline</title>
+  <meta name="description" content="Hackathons, contests, internships and research from RVCE clubs and across the web in one place, filtered by your year and skills." />
+  <meta name="theme-color" content="#F4F6F3" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317211F'/%3E%3Cpath d='M10 7h9v18h-9z' fill='none' stroke='%23fff' stroke-width='2.2'/%3E%3Cpath d='M19 7l4 2v14l-4 2' fill='%23FFE066' stroke='%23FFE066' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Schibsted+Grotesk:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
-  <!-- Premium Navigation Bar -->
+  <a class="skip-link" href="#explore-section">Skip to opportunities</a>
+
   <header class="navbar" id="navbar">
     <div class="container nav-inner">
-      <a href="#landing" class="brand-logo" data-nav="landing">
+      <a href="#landing" class="brand-logo" data-nav="landing" aria-label="Open Doors home">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M5 4h9a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4Z" stroke="#FFFFFF" stroke-width="2"/>
-            <path d="M16 4l4 2v12l-4 2" stroke="#40D9FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="12" cy="12" r="1.4" fill="#40D9FF"/>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <path d="M6 3h9v18H6z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M15 3l4 2v14l-4 2z" fill="#FFE066" stroke="#FFE066" stroke-width="1.4" stroke-linejoin="round"/>
           </svg>
         </span>
-        <span>OPEN DOORS</span>
-        <span class="brand-badge">RVCE · SDG 4</span>
+        <span>Open Doors</span>
+        <span class="brand-badge">RVCE</span>
       </a>
 
-      <nav class="nav-links" aria-label="Main navigation">
+      <nav class="nav-links" aria-label="Main">
         <button class="nav-link" data-nav="explore">Explore</button>
-        <button class="nav-link" data-scroll="categories-section">Categories</button>
-        <button class="nav-link" data-scroll="about-section">About</button>
-        <button class="nav-link" id="nav-ai-btn">AI Assistant</button>
+        <button class="nav-link" data-scroll="closing-board">Closing soon</button>
+        <button class="nav-link" data-scroll="about-section">How it works</button>
+        <button class="nav-link" id="nav-ai-btn">Assistant</button>
       </nav>
 
       <div class="nav-actions" id="nav-actions">
-        <button class="btn btn-ghost-dark btn-sm" id="nav-login-btn">Login</button>
-        <button class="btn btn-primary btn-sm" id="nav-getstarted-btn">Get Started</button>
+        <button class="btn btn-quiet btn-sm" id="nav-login-btn">Sign in</button>
+        <button class="btn btn-primary btn-sm" id="nav-getstarted-btn">Create account</button>
       </div>
 
-      <button class="hamburger" id="hamburger-btn" aria-label="Toggle menu">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <button class="hamburger" id="hamburger-btn" aria-label="Menu" aria-expanded="false" aria-controls="mobile-drawer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/>
         </svg>
       </button>
     </div>
   </header>
 
-  <div class="mobile-drawer" id="mobile-drawer">
-    <button class="nav-link" data-nav="explore" style="text-align:left;">Explore Opportunities</button>
-    <button class="nav-link" data-scroll="categories-section" style="text-align:left;">Categories</button>
-    <button class="nav-link" data-scroll="about-section" style="text-align:left;">About SDG 4</button>
-    <button class="nav-link" id="mobile-ai-btn" style="text-align:left;">Open Doors AI Assistant</button>
-    <div id="mobile-auth-slot" style="display:flex; gap:10px; padding-top:8px;">
-      <button class="btn btn-ghost-dark btn-sm" id="mobile-login-btn" style="flex:1;">Login</button>
-      <button class="btn btn-primary btn-sm" id="mobile-getstarted-btn" style="flex:1;">Get Started</button>
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="Menu">
+    <button class="nav-link" data-nav="explore">Explore opportunities</button>
+    <button class="nav-link" data-scroll="closing-board">Closing soon</button>
+    <button class="nav-link" data-scroll="about-section">How it works</button>
+    <button class="nav-link" id="mobile-ai-btn">Ask the assistant</button>
+    <div id="mobile-auth-slot" style="display:flex; gap:10px; padding-top:10px;">
+      <button class="btn btn-outline-light" id="mobile-login-btn" style="flex:1;">Sign in</button>
+      <button class="btn btn-primary" id="mobile-getstarted-btn" style="flex:1;">Create account</button>
     </div>
-  </div>
+  </nav>
 
-  <!-- MAIN LANDING + EXPLORE VIEW -->
   <main id="view-public">
-    <!-- 3D Hero Section -->
     <section class="hero-section" id="landing">
-      <div class="hero-grid-overlay"></div>
       <div class="container hero-layout">
         <div>
-          <div class="hero-pill">
-            <span class="hero-pill-dot"></span>
-            <span>AI-Powered Campus Discovery · UN SDG 4 Quality Education</span>
-          </div>
-          <h1 class="hero-title">
-            Discover Opportunities.<br />
-            <span class="gradient-text">Unlock Your Potential.</span>
-          </h1>
+          <h1 class="hero-title">Every opportunity for RVCE students, before the deadline.</h1>
           <p class="hero-subtitle">
-            One intelligent platform to discover hackathons, internships, workshops, competitions and experiences that move your future forward.
+            Hackathons, contests, internships and research from RVCE clubs and from across the web,
+            in one place. Filter by your year and skills, and save events to track their deadlines.
           </p>
-          <div class="hero-cta-group">
-            <button class="btn btn-primary btn-lg" id="hero-explore-btn">
-              Explore Opportunities
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-            <button class="btn btn-ghost-dark btn-lg" id="hero-getstarted-btn">Get Started</button>
-          </div>
 
-          <div class="hero-metrics">
-            <div>
-              <div class="metric-val" id="stat-opps">12</div>
-              <div class="metric-lbl">Verified RVCE Opportunities</div>
-            </div>
-            <div>
-              <div class="metric-val" id="stat-clubs">6</div>
-              <div class="metric-lbl">Active RVCE Clubs</div>
-            </div>
-            <div>
-              <div class="metric-val" id="stat-urgent">3</div>
-              <div class="metric-lbl">Deadlines This Week</div>
-            </div>
-          </div>
+          <form class="hero-search" id="hero-search-form" role="search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
+            <label for="hero-q" class="sr-only">Search opportunities</label>
+            <input type="search" id="hero-q" placeholder="Try Python, Kaggle or Coding Club" maxlength="120" autocomplete="off" />
+            <button type="submit" class="btn btn-primary" id="hero-explore-btn">Search</button>
+          </form>
+
+          <div class="hero-cats" id="category-grid" aria-label="Browse by category"></div>
+
+          <dl class="hero-facts">
+            <div><dt>open right now</dt><dd id="stat-opps">–</dd></div>
+            <div><dt>RVCE clubs</dt><dd id="stat-clubs">–</dd></div>
+            <div><dt>close this week</dt><dd id="stat-urgent">–</dd></div>
+          </dl>
         </div>
 
-        <!-- Interactive Three.js + Layered 3D Cards -->
-        <div class="hero-3d-stage" id="hero-3d-stage">
-          <canvas id="hero-3d-canvas" aria-label="Interactive 3D opportunity visual"></canvas>
-
-          <div class="float-3d-card float-card-1">
-            <span class="float-chip chip-cyan">96% AI Match</span>
-            <div style="font-weight:700; font-size:0.95rem;">8th Mile HackX</div>
-            <div style="font-size:0.78rem; color:#B4BED6; margin-top:4px;">Coding Club RVCE · IEM Auditorium</div>
+        <section class="board" id="closing-board" aria-labelledby="board-title">
+          <div class="board-head">
+            <h2 id="board-title">Closing soon</h2>
+            <button type="button" class="link-btn" id="board-all-btn">All deadlines</button>
           </div>
-
-          <div class="float-3d-card float-card-2">
-            <span class="float-chip chip-purple">Beginner Friendly</span>
-            <div style="font-weight:700; font-size:0.95rem;">Python &amp; Git Launchpad</div>
-            <div style="font-size:0.78rem; color:#B4BED6; margin-top:4px;">ACM RVCE · 1st Year Welcome</div>
-          </div>
-
-          <div class="float-3d-card float-card-3">
-            <span class="float-chip chip-blue">SDG 4 Impact · +25 Pts</span>
-            <div style="font-weight:700; font-size:0.95rem;">Rural Digital Literacy</div>
-            <div style="font-size:0.78rem; color:#B4BED6; margin-top:4px;">NSS RVCE · Verified Certificate</div>
-          </div>
-        </div>
+          <ol class="board-list" id="board-list"></ol>
+        </section>
       </div>
     </section>
 
-    <!-- Categories Section -->
-    <section class="section section-light" id="categories-section">
-      <div class="container">
-        <div class="section-header reveal">
-          <div>
-            <span class="eyebrow">Structured Discovery</span>
-            <h2 class="section-title">Explore by Opportunity Category</h2>
-            <p class="section-desc">Replace scattered WhatsApp forwards and notice boards with verified, searchable campus categories.</p>
-          </div>
-          <button class="btn btn-outline-light" data-nav="explore">View All Opportunities</button>
-        </div>
-
-        <div class="category-grid reveal" id="category-grid">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-    </section>
-
-    <!-- Featured RVCE Opportunities -->
     <section class="section section-white" id="featured-section">
       <div class="container">
-        <div class="section-header reveal">
+        <div class="section-header">
           <div>
-            <span class="eyebrow">RVCE Campus Highlights</span>
-            <h2 class="section-title">Featured &amp; Trending Opportunities</h2>
-            <p class="section-desc">Curated hackathons, bootcamps, competitions, and SDG 4 initiatives from verified RVCE student clubs.</p>
+            <h2 class="section-title">Featured this week</h2>
+            <p class="section-desc">Picked by the platform team from what RVCE clubs are running now.</p>
           </div>
-          <button class="btn btn-primary" data-nav="explore">Open Full Explorer</button>
         </div>
-
-        <div class="opp-grid reveal" id="featured-opp-grid">
-          <!-- Populated dynamically -->
-        </div>
+        <div class="opp-grid" id="featured-opp-grid"></div>
       </div>
     </section>
 
-    <!-- Full Opportunity Discovery Explorer -->
-    <section class="section section-light" id="explore-section">
+    <section class="section section-light" id="explore-section" tabindex="-1">
       <div class="container">
-        <div class="section-header reveal">
+        <div class="section-header">
           <div>
-            <span class="eyebrow">Smart Discovery Engine</span>
-            <h2 class="section-title">Discover All Opportunities</h2>
-            <p class="section-desc">Filter by category, difficulty, eligible year, branch, mode, or let AI rank by your personal Match %.</p>
+            <h2 class="section-title">All opportunities</h2>
+            <p class="section-desc">Narrow the list to what you can join. Signed-in students see how well each one fits their profile.</p>
           </div>
         </div>
 
-        <div class="filter-bar reveal">
-          <input type="text" id="filter-q" class="input-ctrl" placeholder="Search hackathons, Python, AI, ACM, IEM Auditorium..." />
-          <select id="filter-category" class="select-ctrl">
-            <option value="all">All Categories</option>
-            <option value="Hackathon">Hackathon</option>
-            <option value="Workshop">Workshop</option>
-            <option value="Bootcamp">Bootcamp</option>
-            <option value="Competition">Competition</option>
-            <option value="Internship">Internship</option>
-            <option value="Research">Research</option>
-            <option value="Volunteering">Volunteering</option>
-            <option value="Seminar">Seminar</option>
-          </select>
-          <select id="filter-year" class="select-ctrl">
-            <option value="">All Years</option>
-            <option value="1">1st Year Eligible</option>
-            <option value="2">2nd Year Eligible</option>
-            <option value="3">3rd Year Eligible</option>
-            <option value="4">4th Year Eligible</option>
-          </select>
-          <select id="filter-mode" class="select-ctrl">
-            <option value="all">All Modes</option>
-            <option value="Offline">Offline</option>
-            <option value="Online">Online</option>
-            <option value="Hybrid">Hybrid</option>
-          </select>
-          <select id="filter-sort" class="select-ctrl">
-            <option value="recommended">Sort: AI Match %</option>
-            <option value="deadline">Sort: Deadline Soonest</option>
-            <option value="popular">Sort: Most Popular</option>
-            <option value="newest">Sort: Newest</option>
-          </select>
-          <button class="btn btn-outline-light btn-sm" id="filter-reset-btn">Reset</button>
-        </div>
+        <div class="explorer">
+          <aside class="filter-rail" aria-label="Filters">
+            <div class="filter-group">
+              <label for="filter-q">Search</label>
+              <input type="search" id="filter-q" class="input-ctrl" placeholder="Skill, club, venue" maxlength="120" />
+            </div>
+            <div class="filter-group">
+              <label for="filter-category">Category</label>
+              <select id="filter-category" class="select-ctrl">
+                <option value="all">All categories</option>
+                <option value="Hackathon">Hackathons</option>
+                <option value="Workshop">Workshops</option>
+                <option value="Bootcamp">Bootcamps</option>
+                <option value="Competition">Competitions</option>
+                <option value="Internship">Internships</option>
+                <option value="Research">Research</option>
+                <option value="Volunteering">Volunteering</option>
+                <option value="Seminar">Seminars</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="filter-year">Open to</label>
+              <select id="filter-year" class="select-ctrl">
+                <option value="">Any year</option>
+                <option value="1">1st years</option>
+                <option value="2">2nd years</option>
+                <option value="3">3rd years</option>
+                <option value="4">4th years</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="filter-mode">Where</label>
+              <select id="filter-mode" class="select-ctrl">
+                <option value="all">On campus or online</option>
+                <option value="Offline">On campus</option>
+                <option value="Online">Online</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+            </div>
+            <div class="filter-toggles">
+              <button type="button" class="toggle-chip" id="chip-beginner" aria-pressed="false">Beginner friendly</button>
+              <button type="button" class="toggle-chip" id="chip-urgent" aria-pressed="false">Closes within 5 days</button>
+            </div>
+            <button type="button" class="btn btn-quiet btn-sm" id="filter-reset-btn">Clear filters</button>
+          </aside>
 
-        <div class="filter-pills">
-          <button class="toggle-chip" id="chip-beginner">Beginner-Friendly Only</button>
-          <button class="toggle-chip" id="chip-urgent">Deadlines &le; 5 Days</button>
-          <span id="explore-count" style="margin-left:auto; font-size:0.86rem; color:var(--text-slate); align-self:center;"></span>
-        </div>
-
-        <div class="opp-grid" id="explore-opp-grid">
-          <!-- Populated dynamically -->
+          <div>
+            <div class="results-head">
+              <span id="explore-count" role="status"></span>
+              <label class="sr-only" for="filter-sort">Sort by</label>
+              <select id="filter-sort" class="select-ctrl">
+                <option value="recommended">Best match first</option>
+                <option value="deadline">Deadline, soonest first</option>
+                <option value="popular">Most registrations</option>
+                <option value="newest">Newest</option>
+              </select>
+            </div>
+            <div class="opp-grid" id="explore-opp-grid"></div>
+            <div class="share-band">
+              <p>Seen a hackathon, contest or internship that isn't listed here? Share the link and an admin will check it.</p>
+              <button type="button" class="btn btn-outline-light btn-sm" id="share-link-btn">Share an opportunity</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- AI Feature Spotlight & UN SDG 4 About Section -->
     <section class="section section-dark" id="about-section">
-      <div class="container">
-        <div class="hero-layout" style="gap:40px;">
-          <div class="reveal">
-            <span class="eyebrow">UN SDG 4 · Quality Education</span>
-            <h2 class="section-title" style="margin-bottom:16px;">Built to Eliminate Missed Opportunities on Campus</h2>
-            <p style="color:#B4BED6; margin-bottom:20px;">
-              Students miss life-changing hackathons, research mentorships, and skill workshops because updates are buried across WhatsApp groups, Instagram stories, emails, and notice boards.
-            </p>
-            <p style="color:#B4BED6; margin-bottom:26px;">
-              <strong>OPEN DOORS</strong> centralises every verified RVCE club and campus opportunity into one intelligent hub powered by grounded Gemini AI, transparent Match % scoring, skill-gap prep checklists, and automated deadline reminders.
-            </p>
-            <div style="display:flex; flex-wrap:wrap; gap:12px;">
-              <button class="btn btn-primary" id="about-try-ai-btn">Ask Open Doors AI Assistant</button>
-              <button class="btn btn-ghost-dark" id="about-demo-btn">Try RVCE Demo Accounts</button>
-            </div>
+      <div class="container about-grid">
+        <div>
+          <h2>Opportunities are scattered across group chats and a dozen websites. This keeps them in one place.</h2>
+          <p>
+            RVCE clubs post their events here once. Contests and events from sites like Codeforces,
+            Kaggle, CodeChef and Luma are added automatically, and anyone can share a link they find.
+            Each one shows the deadline, the venue and who can join, and you can save it, add it to your
+            calendar, and register here or on the organiser's site.
+          </p>
+          <p>
+            The assistant answers questions about these listings only. It does not make up dates or links,
+            and it uses your profile only if you allow it.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:24px;">
+            <button class="btn btn-primary" id="about-try-ai-btn">Ask the assistant</button>
+            <button class="btn btn-outline-light" id="about-demo-btn">Sign in</button>
           </div>
-
-          <div class="panel-card reveal" style="background:rgba(16,26,50,0.85); border-color:rgba(255,255,255,0.12); color:var(--white);">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
-              <strong style="font-size:1.05rem;">Grounded AI Architecture</strong>
-              <span class="badge badge-cyan" id="ai-engine-badge">Checking AI...</span>
-            </div>
-            <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:14px; font-size:0.92rem; color:#CBD5E1;">
-              <li><strong style="color:var(--cyan);">1. Zero Hallucinations:</strong> Assistant answers are strictly grounded in live SQLite/PostgreSQL opportunity rows — never invented dates or links.</li>
-              <li><strong style="color:var(--cyan);">2. Consent-First Personalisation:</strong> Students explicitly control whether AI uses their year, department, skills, and interests.</li>
-              <li><strong style="color:var(--cyan);">3. Hybrid Gemini + Local RAG:</strong> Uses Google Gemini API when configured, with automatic TF-IDF/attribute fallback for 100% uptime.</li>
-              <li><strong style="color:var(--cyan);">4. Organiser AI Notice Parser:</strong> Clubs paste raw WhatsApp/PDF notices to auto-fill structured listings in one click.</li>
-            </ul>
-          </div>
+          <div class="engine-line">Assistant engine: <span class="badge" id="ai-engine-badge">checking</span></div>
         </div>
+        <ul class="about-list">
+          <li><strong>For students</strong><span>Filter by year, branch and skills. Save events, get notified when a date or venue changes, and add them to your calendar.</span></li>
+          <li><strong>For clubs</strong><span>Paste a WhatsApp notice or upload a PDF to fill in the listing, then edit, close or export the participant list as CSV.</span></li>
+          <li><strong>Checked listings</strong><span>Clubs are approved by an admin before they can publish. Outside events come only from sources an admin has chosen, shared links are checked before they appear, and admins can take down any listing.</span></li>
+          <li><strong>Your data, your choice</strong><span>Personalised matches use your profile only with your consent. You can switch it off or delete your account at any time.</span></li>
+        </ul>
       </div>
     </section>
   </main>
 
-  <!-- ROLE DASHBOARD WORKSPACE (Student / Organiser / Admin) -->
   <section class="workspace-shell" id="view-workspace" style="display:none;">
-    <div class="container" id="workspace-root">
-      <!-- Rendered dynamically by app.js based on user.role -->
-    </div>
+    <div class="container" id="workspace-root"></div>
   </section>
 
-  <!-- Footer -->
   <footer class="footer">
-    <div class="container" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px;">
-      <div>
-        <strong style="color:var(--white); font-family:'Plus Jakarta Sans',sans-serif;">OPEN DOORS</strong>
-        <div style="font-size:0.84rem; margin-top:4px;">RVCE Design Thinking Lab Prototype · Aligned with UN SDG 4 – Quality Education</div>
-      </div>
-      <div style="font-size:0.84rem;">
-        FastAPI · SQLite · Three.js · Google Gemini Grounded RAG
-      </div>
+    <div class="container footer-inner">
+      <div><strong>Open Doors</strong> for RVCE students and clubs</div>
+      <div>Supports UN Sustainable Development Goal 4, Quality Education</div>
     </div>
   </footer>
 
-  <!-- Floating Campus AI Assistant Button & Drawer -->
-  <button class="ai-fab" id="ai-fab" aria-label="Open Campus AI Assistant">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <button class="ai-fab" id="ai-fab" aria-label="Open the assistant">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M12 3a9 9 0 0 0-9 9c0 1.6.4 3.1 1.2 4.4L3 21l4.8-1.1A9 9 0 1 0 12 3Z"/>
-      <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-linecap="round"/>
     </svg>
-    <span>Campus AI Assistant</span>
+    <span>Ask the assistant</span>
   </button>
 
-  <aside class="ai-drawer" id="ai-drawer" aria-label="Open Doors AI Assistant">
+  <aside class="ai-drawer" id="ai-drawer" aria-label="Assistant">
     <div class="ai-header">
       <div>
-        <div style="font-weight:700; font-size:0.98rem;">Open Doors AI Assistant</div>
-        <div style="font-size:0.74rem; color:#B4BED6;" id="ai-status-sub">Grounded in live RVCE database</div>
+        <div class="ai-title">Assistant</div>
+        <div class="ai-sub" id="ai-status-sub">Answers from current RVCE listings</div>
       </div>
       <div style="display:flex; gap:6px;">
-        <button class="btn btn-ghost-dark btn-sm" id="ai-clear-btn" title="Clear conversation">Clear</button>
-        <button class="btn btn-ghost-dark btn-sm" id="ai-close-btn" title="Close">&times;</button>
+        <button class="btn btn-quiet btn-sm" id="ai-clear-btn">Clear chat</button>
+        <button class="icon-btn" id="ai-close-btn" aria-label="Close assistant">&times;</button>
       </div>
     </div>
 
     <div class="ai-consent-bar">
-      <label style="display:inline-flex; align-items:center; gap:7px; cursor:pointer;">
+      <label>
         <input type="checkbox" id="ai-consent-toggle" checked />
-        <span>Personalise &amp; learn from chats (Privacy toggle)</span>
+        <span>Use my profile and chat topics to personalise</span>
       </label>
-      <span id="ai-context-chip" style="font-weight:600; color:var(--electric-blue); cursor:pointer;"></span>
+      <button type="button" id="ai-context-chip" class="link-btn" hidden></button>
     </div>
 
-    <div class="ai-messages" id="ai-messages"></div>
+    <div class="ai-messages" id="ai-messages" aria-live="polite"></div>
 
-    <div class="ai-suggestions" id="ai-suggestions">
-      <button class="suggest-pill">I'm a first-year student. What opportunities can I participate in?</button>
-      <button class="suggest-pill">Find beginner-friendly coding competitions.</button>
-      <button class="suggest-pill">What opportunities are suitable for someone interested in AI?</button>
-      <button class="suggest-pill">Which events have registration deadlines approaching?</button>
-      <button class="suggest-pill">I know Python. What opportunities should I explore?</button>
-      <button class="suggest-pill">Suggest some workshops to improve my technical skills.</button>
+    <div class="ai-suggestions" id="ai-suggestions" aria-label="Suggested questions">
+      <button class="suggest-pill">I'm a first year. What can I join?</button>
+      <button class="suggest-pill">Beginner-friendly coding contests</button>
+      <button class="suggest-pill">Events for someone into AI</button>
+      <button class="suggest-pill">Which deadlines are coming up?</button>
+      <button class="suggest-pill">I know Python. What should I try?</button>
+      <button class="suggest-pill">Workshops to build technical skills</button>
     </div>
 
     <form class="ai-input-row" id="ai-chat-form">
-      <input type="text" id="ai-chat-input" class="input-ctrl" placeholder="Ask about RVCE hackathons, eligibility, deadlines..." required />
-      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+      <input type="text" id="ai-chat-input" class="input-ctrl" aria-label="Message the assistant" maxlength="1500" placeholder="Ask about an event, eligibility or deadlines" required />
+      <button type="submit" class="btn btn-primary">Send</button>
     </form>
   </aside>
-
   <!-- Generic Modal Backdrop (Auth & Opportunity Detail) -->
   <div class="modal-backdrop" id="modal-backdrop">
-    <div class="modal-panel" id="modal-panel"></div>
+    <div class="modal-panel" id="modal-panel" role="dialog" aria-modal="true" aria-label="Details" tabindex="-1"></div>
   </div>
 
-  <!-- Toast -->
-  <div class="toast" id="toast"></div>
+  <!-- Accessible confirm / input dialog (replaces window.confirm and window.prompt) -->
+  <dialog class="app-dialog" id="app-dialog" aria-labelledby="app-dialog-title">
+    <form method="dialog" id="app-dialog-form">
+      <h3 id="app-dialog-title"></h3>
+      <p id="app-dialog-message"></p>
+      <div id="app-dialog-field" hidden>
+        <label for="app-dialog-input" id="app-dialog-input-label"></label>
+        <input id="app-dialog-input" class="input-ctrl" />
+      </div>
+      <div class="app-dialog-actions">
+        <button type="button" class="btn btn-outline-light" id="app-dialog-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="app-dialog-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast (always mounted live region) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="/static/js/app.js"></script>
 </body>

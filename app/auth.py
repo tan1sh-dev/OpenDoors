@@ -23,7 +23,22 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
-    return pwd_context.verify(plain_password, password_hash)
+    try:
+        return pwd_context.verify(plain_password, password_hash)
+    except Exception:
+        return False
+
+
+# A fixed hash used to spend the same bcrypt time when an email is unknown, so login
+# response time does not reveal which emails have accounts.
+_DUMMY_HASH = pwd_context.hash("open-doors-timing-equaliser")
+
+
+def verify_password_timing_safe(plain_password: str, password_hash: Optional[str]) -> bool:
+    if not password_hash:
+        verify_password(plain_password, _DUMMY_HASH)
+        return False
+    return verify_password(plain_password, password_hash)
 
 
 def create_access_token(user: User) -> str:
@@ -32,8 +47,7 @@ def create_access_token(user: User) -> str:
     )
     payload = {
         "sub": str(user.id),
-        "role": user.role,
-        "email": user.email,
+        "iat": int(datetime.now(timezone.utc).timestamp()),
         "exp": expire,
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -52,11 +66,19 @@ def get_current_user_optional(
             algorithms=[settings.ALGORITHM],
         )
         user_id = int(payload.get("sub", 0))
+        issued_at = int(payload.get("iat", 0))
     except Exception:
         return None
     user = db.query(User).filter(User.id == user_id).first()
-    if not user or not user.is_active:
+    if not user or not user.is_active or user.role == "system":
         return None
+    changed = user.password_changed_at
+    if changed is not None:
+        if changed.tzinfo is None:
+            changed = changed.replace(tzinfo=timezone.utc)
+        # Tokens issued before the last password change/reset are revoked.
+        if issued_at < int(changed.timestamp()):
+            return None
     return user
 
 

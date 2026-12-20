@@ -666,3 +666,68 @@ def seed_database(db: Session) -> None:
 
     db.commit()
     _seed_feedback_and_discussions(db)
+
+
+# --------------------------------------------------------------------------------------
+# Demo mode vs production
+# --------------------------------------------------------------------------------------
+
+DEMO_EMAILS = {
+    "admin@rvce.edu.in", "codingclub@rvce.edu.in", "acm@rvce.edu.in", "ieee@rvce.edu.in",
+    "astra@rvce.edu.in", "ecell@rvce.edu.in", "nss@rvce.edu.in", "aerorvce@rvce.edu.in",
+    "aarav.cs26@rvce.edu.in", "diya.ai25@rvce.edu.in", "rohan.ec24@rvce.edu.in",
+    "meera.is25@rvce.edu.in",
+}
+
+# Shown as 1-click logins only while DEMO_MODE is on.
+DEMO_LOGINS = {
+    "students": [
+        {"label": "Aarav Sharma (1st Yr CSE · Beginner)", "email": "aarav.cs26@rvce.edu.in", "password": "Student@123", "role": "student"},
+        {"label": "Diya Nair (2nd Yr AI&ML · Intermediate)", "email": "diya.ai25@rvce.edu.in", "password": "Student@123", "role": "student"},
+        {"label": "Rohan Kulkarni (3rd Yr ECE · Robotics)", "email": "rohan.ec24@rvce.edu.in", "password": "Student@123", "role": "student"},
+    ],
+    "organisers": [
+        {"label": "Coding Club RVCE", "email": "codingclub@rvce.edu.in", "password": "Club@123", "role": "organiser"},
+        {"label": "ACM RVCE Student Chapter", "email": "acm@rvce.edu.in", "password": "Club@123", "role": "organiser"},
+    ],
+    "admin": [
+        {"label": "RVCE Platform Admin", "email": "admin@rvce.edu.in", "password": "Admin@123", "role": "admin"},
+    ],
+}
+
+
+def disable_demo_accounts(db: Session) -> int:
+    """Outside demo mode, the seeded accounts (whose passwords are public) can never sign in."""
+    users = db.query(User).filter(User.email.in_(DEMO_EMAILS), User.is_active == True).all()  # noqa: E712
+    for u in users:
+        u.is_active = False
+    if users:
+        db.commit()
+    return len(users)
+
+
+def bootstrap_admin(db: Session, email: str, password: str, name: str) -> bool:
+    """Create the first admin from ADMIN_EMAIL / ADMIN_PASSWORD if that account does not exist."""
+    from app.schemas import normalise_email, validate_password
+
+    if not email or not password:
+        return False
+    if db.query(User).filter(User.email == email.lower()).first():
+        return False
+    email = normalise_email(email)
+    validate_password(password)
+    if email in DEMO_EMAILS:
+        raise ValueError("ADMIN_EMAIL must not be one of the public demo accounts.")
+    db.add(
+        User(
+            name=name or "Platform Admin",
+            email=email,
+            password_hash=hash_password(password),
+            role="admin",
+            department="Administration",
+            is_approved=True,
+            is_active=True,
+        )
+    )
+    db.commit()
+    return True

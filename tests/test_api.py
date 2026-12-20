@@ -24,7 +24,7 @@ def test_full_open_doors_platform():
 
         r = client.get("/")
         assert r.status_code == 200
-        assert "OPEN DOORS" in r.text
+        assert "Open Doors" in r.text
 
         # 2. Stats & Seeded RVCE Opportunities
         stats = client.get("/api/opportunities/stats").json()
