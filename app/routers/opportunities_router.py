@@ -42,6 +42,7 @@ from app.schemas import (
     OpportunityCreateRequest,
     OpportunityUpdateRequest,
     RegistrationRequest,
+    RowId,
     TeammatePostRequest,
 )
 from app.security import limiter, rate_limit
@@ -110,6 +111,19 @@ def _user_sets(db: Session, user: Optional[User]) -> tuple[set[int], set[int]]:
     return registered, saved
 
 
+def _event_started(opp: Opportunity) -> bool:
+    return _utc(opp.event_date) <= datetime.now(timezone.utc)
+
+
+def _lock_opportunity(db: Session, opp_id: int) -> None:
+    """Hold this event's row until the transaction ends, so seats are counted and taken one
+    request at a time. A no-op UPDATE takes the lock on both PostgreSQL and SQLite (which
+    ignores SELECT ... FOR UPDATE). Call it before loading the event."""
+    db.query(Opportunity).filter(Opportunity.id == opp_id).update(
+        {Opportunity.status: Opportunity.status}, synchronize_session=False
+    )
+
+
 def _enrich_opportunity(
     opp: Opportunity,
     user: Optional[User],
@@ -125,7 +139,7 @@ def _enrich_opportunity(
     data["avg_rating"] = fb_stats[0] if fb_stats else None
     data["feedback_count"] = fb_stats[1] if fb_stats else 0
     data["is_full"] = bool(opp.max_participants and reg_count >= opp.max_participants)
-    data["registration_open"] = _utc(opp.deadline) > datetime.now(timezone.utc)
+    data["event_started"] = _event_started(opp)
     return data
 
 
@@ -243,7 +257,7 @@ def list_opportunities(
 
 @router.get("/{opp_id}")
 def get_opportunity_detail(
-    opp_id: int,
+    opp_id: RowId,
     db: Session = Depends(get_db),
     user: Optional[User] = Depends(get_current_user_optional),
 ):
@@ -357,7 +371,7 @@ def _ics_fold(line: str) -> str:
 
 
 @router.get("/{opp_id}/ics")
-def download_ics(opp_id: int, db: Session = Depends(get_db)):
+def download_ics(opp_id: RowId, db: Session = Depends(get_db)):
     opp = get_public_opportunity(db, opp_id)
     fmt = "%Y%m%dT%H%M%SZ"
     stamp = datetime.now(timezone.utc).strftime(fmt)
@@ -451,11 +465,13 @@ def create_opportunity(
 
 @router.patch("/{opp_id}")
 def update_opportunity(
-    opp_id: int,
+    opp_id: RowId,
     payload: OpportunityUpdateRequest,
     user: User = Depends(require_role("organiser", "admin")),
     db: Session = Depends(get_db),
 ):
+    if payload.max_participants is not None:
+        _lock_opportunity(db, opp_id)  # capacity is checked against the seats already taken
     opp = db.query(Opportunity).filter(Opportunity.id == opp_id).first()
     if not opp:
         raise HTTPException(status_code=404, detail="Opportunity not found")
@@ -503,7 +519,7 @@ def update_opportunity(
 
 @router.delete("/{opp_id}")
 def delete_opportunity(
-    opp_id: int,
+    opp_id: RowId,
     user: User = Depends(require_role("organiser", "admin")),
     db: Session = Depends(get_db),
 ):
@@ -531,7 +547,7 @@ def delete_opportunity(
 
 @router.get("/{opp_id}/registrations")
 def get_opportunity_registrations(
-    opp_id: int,
+    opp_id: RowId,
     format: str = Query(default="json", pattern="^(json|csv)$"),
     user: User = Depends(require_role("organiser", "admin")),
     db: Session = Depends(get_db),
@@ -571,7 +587,7 @@ def get_opportunity_registrations(
         writer.writeheader()
         for row in items:
             # Neutralise spreadsheet formulas in user-supplied text (CSV injection).
-            writer.writerow({k: (("'" + v) if isinstance(v, str) and v[:1] in "=+-@\t\r" else v) for k, v in row.items()})
+            writer.writerow({k: (("'" + v) if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r")) else v) for k, v in row.items()})
         return Response(
             content="﻿" + buf.getvalue(),
             media_type="text/csv; charset=utf-8",
@@ -591,11 +607,12 @@ def get_opportunity_registrations(
 
 @router.post("/{opp_id}/register")
 def register_for_opportunity(
-    opp_id: int,
+    opp_id: RowId,
     payload: RegistrationRequest,
     user: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ):
+    _lock_opportunity(db, opp_id)
     opp = get_public_opportunity(db, opp_id)
     if opp.is_external:
         raise HTTPException(status_code=400, detail="Register for this one on the organiser's website.")
@@ -648,7 +665,7 @@ def register_for_opportunity(
 
 @router.delete("/{opp_id}/register")
 def cancel_registration(
-    opp_id: int,
+    opp_id: RowId,
     user: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ):
@@ -670,7 +687,7 @@ def cancel_registration(
 
 @router.post("/{opp_id}/save")
 def save_opportunity(
-    opp_id: int,
+    opp_id: RowId,
     user: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ):
@@ -688,7 +705,7 @@ def save_opportunity(
 
 @router.delete("/{opp_id}/save")
 def unsave_opportunity(
-    opp_id: int,
+    opp_id: RowId,
     user: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ):
@@ -705,7 +722,7 @@ def unsave_opportunity(
 
 @router.post("/{opp_id}/teammates", status_code=201)
 def create_teammate_post(
-    opp_id: int,
+    opp_id: RowId,
     payload: TeammatePostRequest,
     user: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
@@ -748,8 +765,8 @@ def create_teammate_post(
 
 @router.delete("/{opp_id}/teammates/{post_id}")
 def delete_teammate_post(
-    opp_id: int,
-    post_id: int,
+    opp_id: RowId,
+    post_id: RowId,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -769,7 +786,7 @@ def delete_teammate_post(
 
 @router.post("/{opp_id}/feedback", status_code=201)
 def submit_event_feedback(
-    opp_id: int,
+    opp_id: RowId,
     payload: EventFeedbackRequest,
     user: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
@@ -789,6 +806,8 @@ def submit_event_feedback(
     )
     if not registered:
         raise HTTPException(status_code=403, detail="Only students who registered for this event can rate it.")
+    if not _event_started(opp):
+        raise HTTPException(status_code=400, detail="You can review this event once it has started.")
 
     existing = (
         db.query(EventFeedback)
@@ -820,8 +839,8 @@ def submit_event_feedback(
 
 @router.delete("/{opp_id}/feedback/{feedback_id}")
 def delete_event_feedback(
-    opp_id: int,
-    feedback_id: int,
+    opp_id: RowId,
+    feedback_id: RowId,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -842,7 +861,7 @@ def delete_event_feedback(
 
 @router.post("/{opp_id}/discussions", status_code=201)
 def post_event_discussion(
-    opp_id: int,
+    opp_id: RowId,
     payload: EventDiscussionRequest,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -904,8 +923,8 @@ def post_event_discussion(
 
 @router.delete("/{opp_id}/discussions/{discussion_id}")
 def delete_event_discussion(
-    opp_id: int,
-    discussion_id: int,
+    opp_id: RowId,
+    discussion_id: RowId,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -937,7 +956,7 @@ def delete_event_discussion(
     dependencies=[Depends(rate_limit("disc-summary", 30, 300))],
 )
 def get_event_discussion_summary(
-    opp_id: int,
+    opp_id: RowId,
     db: Session = Depends(get_db),
     user: Optional[User] = Depends(get_current_user_optional),
 ):

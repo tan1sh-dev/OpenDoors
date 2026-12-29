@@ -8,6 +8,8 @@ import jwt
 import pytest
 
 from app.config import ConfigError, Settings
+from app.database import SessionLocal
+from app.models import Opportunity
 from tests.conftest import PASSWORD, auth, login, opp_payload
 
 PUBLIC_DEV_SECRET = "open-doors-rvce-dtl-sdg4-dev-secret-change-in-prod"
@@ -149,11 +151,23 @@ def test_gemini_key_test_requires_admin(client, make_student, admin_headers):
 
 # --- Data exits: nothing private leaves through public endpoints ---------------------------
 
+def _start_event(opp_id: int):
+    db = SessionLocal()
+    try:
+        db.query(Opportunity).filter(Opportunity.id == opp_id).update(
+            {"event_date": datetime.now(timezone.utc) - timedelta(hours=1)}
+        )
+        db.commit()
+    finally:
+        db.close()
+
+
 def test_public_endpoints_never_leak_private_fields(client, make_opportunity, make_student):
     opp, org = make_opportunity()
     stu, stu_user = make_student()
     client.post(f"/api/opportunities/{opp['id']}/register", headers=stu, json={})
-    client.post(f"/api/opportunities/{opp['id']}/feedback", headers=stu, json={"rating": 4, "comment": "Nice event"})
+    _start_event(opp["id"])
+    assert client.post(f"/api/opportunities/{opp['id']}/feedback", headers=stu, json={"rating": 4, "comment": "Nice event"}).status_code == 201
     client.post(f"/api/opportunities/{opp['id']}/discussions", headers=stu, json={"message": "A question?"})
     client.post(f"/api/opportunities/{opp['id']}/teammates", headers=stu, json={"message": "Looking for a team"})
 

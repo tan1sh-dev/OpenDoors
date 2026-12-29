@@ -13,7 +13,7 @@ from app.auth import hash_password, require_role
 from app.database import get_db
 from app.models import Notification, Opportunity, Registration, User
 from app.routers.auth_router import delete_user_and_content
-from app.schemas import AdminOppPatch, AdminUserPatch, serialize_user
+from app.schemas import AdminOppPatch, AdminUserPatch, RowId, serialize_user
 
 router = APIRouter(prefix="/api", tags=["Organiser & Admin"])
 
@@ -127,7 +127,7 @@ def _active_admin_count(db: Session) -> int:
 
 @router.patch("/admin/users/{target_id}")
 def admin_update_user(
-    target_id: int,
+    target_id: RowId,
     payload: AdminUserPatch,
     admin: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
@@ -163,7 +163,7 @@ def admin_update_user(
 
 @router.post("/admin/users/{target_id}/reset-password")
 def admin_reset_password(
-    target_id: int,
+    target_id: RowId,
     admin: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ):
@@ -190,7 +190,7 @@ def admin_reset_password(
 
 @router.delete("/admin/users/{target_id}")
 def admin_delete_user(
-    target_id: int,
+    target_id: RowId,
     admin: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
 ):
@@ -207,7 +207,7 @@ def admin_delete_user(
 
 @router.patch("/admin/opportunities/{opp_id}")
 def admin_update_opportunity(
-    opp_id: int,
+    opp_id: RowId,
     payload: AdminOppPatch,
     admin: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),

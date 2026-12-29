@@ -48,6 +48,9 @@ function icon(name, { filled = false } = {}) {
   return `<svg class="icon" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }
 
+/** Events and deadlines are in India time, whatever the visitor's device is set to. */
+const IST = 'Asia/Kolkata';
+
 /** "Closes soon" is the one thing the yellow highlight means. */
 const SOON_DAYS = 5;
 
@@ -74,8 +77,9 @@ function yearsText(years) {
 function dateStub(iso, soon = false) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '<div class="date-stub" aria-hidden="true"></div>';
-  const month = d.toLocaleDateString('en-IN', { month: 'short' });
-  return `<div class="date-stub ${soon ? 'is-soon' : ''}" aria-hidden="true"><span class="stub-month">${esc(month)}</span><span class="stub-day">${d.getDate()}</span></div>`;
+  const month = d.toLocaleDateString('en-IN', { month: 'short', timeZone: IST });
+  const day = d.toLocaleDateString('en-IN', { day: 'numeric', timeZone: IST });
+  return `<div class="date-stub ${soon ? 'is-soon' : ''}" aria-hidden="true"><span class="stub-month">${esc(month)}</span><span class="stub-day">${day}</span></div>`;
 }
 
 function emptyState(title, text, action = '') {
@@ -214,7 +218,19 @@ function formatDate(iso) {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
+    timeZone: IST,
   });
+}
+
+/** "8:05 pm IST", or nothing when the source gave only a date. */
+function eventTime(opp, iso) {
+  if (!opp.time_known || !iso) return '';
+  return `${new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: IST })} IST`;
+}
+
+function formatWhen(opp, iso) {
+  const time = eventTime(opp, iso);
+  return time ? `${formatDate(iso)}, ${time}` : formatDate(iso);
 }
 
 function simpleMarkdown(text) {
@@ -300,8 +316,32 @@ function closeMobileDrawer() {
   document.getElementById('hamburger-btn')?.setAttribute('aria-expanded', 'false');
 }
 
+const DASH_ROUTE = /^#\/dashboard(?:\/([a-z]+))?$/;
+const STUDENT_TABS = ['overview', 'registrations', 'saved', 'deadlines', 'notifications', 'profile'];
+
+function dashRoute() {
+  return state.dashTab === 'overview' ? '#/dashboard' : `#/dashboard/${state.dashTab}`;
+}
+
+/** Only students have tabs; anything else in the address falls back to the first one. */
+function validTab(tab) {
+  return state.user?.role === 'student' && STUDENT_TABS.includes(tab) ? tab : 'overview';
+}
+
+function pushDashRoute() {
+  if (window.location.hash !== dashRoute()) history.pushState(null, '', dashRoute());
+}
+
+const pageUrl = () => window.location.pathname + window.location.search;
+
+/** Drop a dashboard address without leaving a Back entry (signing out, expired session). */
+function clearDashRoute() {
+  if (DASH_ROUTE.test(window.location.hash)) history.replaceState(null, '', pageUrl());
+}
+
 function showPublicView(scrollToId = null) {
   state.view = 'landing';
+  if (DASH_ROUTE.test(window.location.hash)) history.pushState(null, '', pageUrl());
   document.getElementById('view-public').style.display = 'block';
   document.getElementById('view-workspace').style.display = 'none';
   updateNavbar();
@@ -312,14 +352,14 @@ function showPublicView(scrollToId = null) {
   }
 }
 
-async function openWorkspace(tab = null) {
+async function openWorkspace(tab = null, { fromRoute = false } = {}) {
   if (!state.user) {
     openAuthModal('login');
     return;
   }
   state.view = 'workspace';
-  if (tab) state.dashTab = tab;
-  else state.dashTab = 'overview';
+  state.dashTab = validTab(tab);
+  if (!fromRoute) pushDashRoute();
 
   document.getElementById('view-public').style.display = 'none';
   document.getElementById('view-workspace').style.display = 'block';
@@ -336,6 +376,7 @@ function logoutUser() {
   state.user = null;
   state.aiSessionId = getChatSessionId();
   state.aiContextOppId = null;
+  clearDashRoute();
   showPublicView('landing');
   loadOpportunities();
   loadChatHistory();
@@ -384,7 +425,7 @@ function renderOpportunityCard(opp) {
         <h3 class="opp-title"><button type="button" class="opp-open js-view-opp" data-id="${opp.id}">${esc(opp.title)}</button></h3>
         <p class="opp-desc">${esc(opp.description)}</p>
         <div class="opp-meta">
-          <span>${icon('calendar')}${formatDate(opp.event_date)}</span>
+          <span>${icon('calendar')}${formatWhen(opp, opp.event_date)}</span>
           <span>${icon('pin')}${esc(where)}</span>
           ${opp.is_external
             ? `<span>${icon('external')}Register on the organiser's site</span>`
@@ -491,7 +532,10 @@ async function loadClosingBoard() {
   }
 }
 
+let latestSearch = 0;
+
 async function loadOpportunities() {
+  const search = ++latestSearch;
   const params = new URLSearchParams();
   if (state.filters.q) params.set('q', state.filters.q);
   if (state.filters.category !== 'all') params.set('category', state.filters.category);
@@ -503,6 +547,7 @@ async function loadOpportunities() {
 
   try {
     const data = await apiRequest(`/api/opportunities?${params.toString()}`);
+    if (search !== latestSearch) return; // a newer search has started; its results win
     state.opportunities = data.items || [];
 
     const exploreGrid = document.getElementById('explore-opp-grid');
@@ -527,13 +572,22 @@ async function loadOpportunities() {
     }
 
     const featuredData = await apiRequest('/api/opportunities?featured_only=true&sort=recommended');
+    if (search !== latestSearch) return;
     const featured = (featuredData.items || []).slice(0, 3);
     document.getElementById('featured-section').hidden = featured.length === 0;
     const featGrid = document.getElementById('featured-opp-grid');
     featGrid.innerHTML = featured.map(renderOpportunityCard).join('');
     attachCardEvents(featGrid);
   } catch (err) {
+    if (search !== latestSearch) return;
     console.error('Failed loading opportunities', err);
+    document.getElementById('explore-count').textContent = 'Could not load opportunities';
+    document.getElementById('explore-opp-grid').innerHTML = `<div style="grid-column:1/-1;">${emptyState(
+      'Opportunities could not be loaded',
+      err.message,
+      '<button type="button" class="btn btn-primary btn-sm" id="explore-retry-btn">Try again</button>'
+    )}</div>`;
+    document.getElementById('explore-retry-btn').addEventListener('click', loadOpportunities);
   }
   loadClosingBoard();
 }
@@ -600,18 +654,25 @@ function closeModal() {
       state.routePushed = false;
       history.back();
     } else {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
+      history.replaceState(null, '', state.view === 'workspace' ? dashRoute() : pageUrl());
     }
   }
 }
 
-/** Hash routing so an event has a shareable URL and Back/Forward open/close it. */
+/** Hash routing so events and dashboard tabs have URLs that survive a refresh and Back/Forward. */
 function applyRoute() {
   const m = window.location.hash.match(OPP_ROUTE);
   if (m) {
     openOpportunityModal(Number(m[1]), 'overview', { fromRoute: true });
-  } else if (state.focusedOpportunityId) {
-    hideModal();
+    return;
+  }
+  if (state.focusedOpportunityId) hideModal();
+  const dash = window.location.hash.match(DASH_ROUTE);
+  if (dash) {
+    const tab = validTab(dash[1]);
+    if (state.view !== 'workspace' || state.dashTab !== tab) openWorkspace(tab, { fromRoute: true });
+  } else if (state.view === 'workspace') {
+    showPublicView();
   }
 }
 
@@ -669,8 +730,8 @@ async function openOpportunityModal(oppId, modalTab = 'overview', { fromRoute = 
       ${opp.status !== 'published' ? `<div class="notice-banner">Only you can see this listing. Status: <strong>${esc(STATUS_LABELS[opp.status] || opp.status)}</strong>.</div>` : ''}
 
       <dl class="fact-grid">
-        <div class="fact ${soon ? 'is-soon' : ''}"><dt>Register by</dt><dd>${formatDate(opp.deadline)}<span class="small" style="display:block; font-weight:400;">${opp.registration_open ? deadlineText(opp.days_left) : 'Closed'}</span></dd></div>
-        <div class="fact"><dt>Event date</dt><dd>${formatDate(opp.event_date)}</dd></div>
+        <div class="fact ${soon ? 'is-soon' : ''}"><dt>Register by</dt><dd>${formatWhen(opp, opp.deadline)}<span class="small" style="display:block; font-weight:400;">${opp.registration_open ? deadlineText(opp.days_left) : 'Closed'}</span></dd></div>
+        <div class="fact"><dt>${opp.time_known ? 'Starts' : 'Event date'}</dt><dd>${formatWhen(opp, opp.event_date)}</dd></div>
         <div class="fact"><dt>Where</dt><dd>${esc(opp.venue)}<span class="small" style="display:block; font-weight:400;">${esc(opp.mode === 'Offline' ? (opp.is_external ? 'In person' : 'On campus') : opp.mode)}</span></dd></div>
         <div class="fact"><dt>Open to</dt><dd>${opp.is_external ? "See the organiser's rules" : yearsText(opp.eligible_years)}</dd></div>
         <div class="fact"><dt>Fee</dt><dd>${esc(opp.fee || 'Free')}</dd></div>
@@ -703,7 +764,7 @@ async function openOpportunityModal(oppId, modalTab = 'overview', { fromRoute = 
         ${(opp.required_skills || []).length ? `<div class="detail-block"><h3>Skills you'll use</h3><div class="skill-tags">${opp.required_skills.map((s) => `<span class="skill-tag">${esc(s)}</span>`).join('')}</div></div>` : ''}
         ${reasonsHtml ? `
           <div class="fit-panel">
-            <h3>How this fits you</h3>
+            <h3>${state.user?.role === 'student' ? 'How this fits you' : 'At a glance'}</h3>
             <ul>${reasonsHtml}</ul>
             ${roadmap.steps.length ? `<div class="fit-plan"><h3>How to prepare</h3><ol>${roadmap.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></div>` : ''}
           </div>
@@ -758,7 +819,8 @@ async function openOpportunityModal(oppId, modalTab = 'overview', { fromRoute = 
         </div>
 
         ${state.user?.role === 'student' && !opp.is_registered ? '<p class="small muted">Register for this event to rate and review it.</p>' : ''}
-        ${state.user?.role === 'student' && opp.is_registered ? `
+        ${state.user?.role === 'student' && opp.is_registered && !opp.event_started ? '<p class="small muted">You can review this event once it has started.</p>' : ''}
+        ${state.user?.role === 'student' && opp.is_registered && opp.event_started ? `
           <form id="feedback-form" class="compose">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
               <h3 style="font-size:1rem;">Your review</h3>
@@ -1174,7 +1236,7 @@ function handleAuthSuccess(res) {
   loadOpportunities();
   loadChatHistory();
   showToast(`Welcome, ${res.user.name}!`);
-  openWorkspace();
+  openWorkspace(window.location.hash.match(DASH_ROUTE)?.[1]);
 }
 
 /* ==========================================================================
@@ -1338,6 +1400,7 @@ async function renderStudentDashboard() {
     root.querySelectorAll('[data-tab]').forEach((t) => {
       t.addEventListener('click', () => {
         state.dashTab = t.dataset.tab;
+        pushDashRoute();
         renderStudentDashboard();
       });
     });
@@ -1358,7 +1421,7 @@ async function renderStudentDashboard() {
                 <div class="opp-club"><span>${esc(r.club_name)}</span><span class="badge badge-green">${icon('check')}Registered</span></div>
                 <h3 class="opp-title"><button type="button" class="opp-open js-view-opp" data-id="${r.id}">${esc(r.title)}</button></h3>
                 <div class="opp-meta">
-                  <span>${icon('calendar')}Event on ${formatDate(r.event_date)}</span>
+                  <span>${icon('calendar')}Event on ${formatWhen(r, r.event_date)}</span>
                   <span>${icon('pin')}${esc(r.venue)}</span>
                   ${r.team_name ? `<span>${icon('users')}Team ${esc(r.team_name)}</span>` : ''}
                 </div>
@@ -2262,7 +2325,7 @@ function sourcesPanelHtml(data) {
 }
 
 function formatDateTime(iso) {
-  return new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: IST });
 }
 
 function bindSourcesPanel(root) {
@@ -2556,6 +2619,7 @@ async function initApp() {
     if (!state.user) return;
     state.user = null;
     state.aiSessionId = getChatSessionId();
+    clearDashRoute();
     showPublicView();
     loadOpportunities();
     loadChatHistory();

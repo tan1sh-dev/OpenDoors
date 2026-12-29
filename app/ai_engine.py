@@ -78,14 +78,41 @@ IST = timezone(timedelta(hours=5, minutes=30))
 def days_until(dt: datetime) -> int:
     """Calendar days until a deadline in India time: 0 = closes today, 1 = tomorrow.
     Counting whole days of hours instead would call something closing tomorrow "2 days left"."""
-    today = datetime.now(IST).date()
-    return max(0, (_ensure_utc(dt).astimezone(IST).date() - today).days)
+    now = datetime.now(IST)
+    days = (_ensure_utc(dt).astimezone(IST).date() - now.date()).days
+    # A deadline that has passed is always negative, even when it passed earlier today.
+    return max(0, days) if _ensure_utc(dt) > now else min(-1, days)
+
+
+def is_open(opp: Opportunity) -> bool:
+    """Registration is still possible: the deadline has not passed."""
+    return _ensure_utc(opp.deadline) > datetime.now(timezone.utc)
+
+
+# Sources that give a real start time. Other imports often carry only a date, stored with a
+# placeholder time that must not be shown as if it were the start.
+_TIMED_SOURCE_KINDS = {"codeforces", "clist"}
+
+
+def time_known(opp: Opportunity) -> bool:
+    if not opp.is_external:
+        return True
+    return bool(opp.source and opp.source.kind in _TIMED_SOURCE_KINDS)
+
+
+def format_ist(dt: datetime, with_time: bool = False) -> str:
+    local = _ensure_utc(dt).astimezone(IST)
+    return local.strftime("%d %b %Y, %I:%M %p IST" if with_time else "%d %b %Y")
 
 
 def urgency_badge(dt: datetime) -> str:
     d = days_until(dt)
-    if d <= 2:
-        return f"Closes in {d}d (Urgent)"
+    if d < 0:
+        return "Registration closed"
+    if d == 0:
+        return "Closes today"
+    if d == 1:
+        return "Closes tomorrow"
     if d <= 5:
         return f"Closes in {d} days"
     if d <= 14:
@@ -113,6 +140,8 @@ def serialize_opportunity_brief(opp: Opportunity, reg_count: int = 0) -> dict:
         "event_date": _ensure_utc(opp.event_date).isoformat(),
         "days_left": days_until(opp.deadline),
         "urgency_label": urgency_badge(opp.deadline),
+        "registration_open": is_open(opp),
+        "time_known": time_known(opp),
         "registration_link": opp.registration_link,
         "fee": opp.fee,
         "activity_points": opp.activity_points,
@@ -133,9 +162,14 @@ def _is_http(url: Optional[str]) -> bool:
 def score_opportunity_for_user(opp: Opportunity, user: Optional[User]) -> dict:
     """Compute a transparent multi-factor Match % and explanation for an opportunity."""
     if not user or user.role != "student":
+        reasons = []
+        if opp.featured:
+            reasons.append("Featured by the Open Doors team")
+        if opp.beginner_friendly:
+            reasons.append("Beginner friendly")
         return {
             "match_percent": 82 if opp.featured else 74,
-            "match_reasons": ["Featured RVCE campus opportunity", urgency_badge(opp.deadline)],
+            "match_reasons": reasons + [urgency_badge(opp.deadline)],
             "skill_gaps": (opp.required_skills or [])[:2],
             "prep_tip": "Sign in as a student to unlock personalised skill-gap and match insights.",
             "urgency_label": urgency_badge(opp.deadline),
@@ -382,7 +416,7 @@ def _retrieve_relevant_opportunities(
 
     scored: List[Tuple[float, Opportunity]] = []
     for opp in opportunities:
-        if opp.status != "published":
+        if opp.status != "published" or not is_open(opp):
             continue
         opp_text = " ".join(
             [opp.title, opp.category, opp.club_name, opp.description, opp.eligibility]
@@ -425,7 +459,7 @@ def _retrieve_relevant_opportunities(
     positive = [opp for s, opp in scored if s > 0]
     if wants_deadlines:
         urgent = sorted(
-            [o for o in opportunities if o.status == "published" and days_until(o.deadline) <= 7],
+            [o for o in opportunities if o.status == "published" and is_open(o) and days_until(o.deadline) <= 7],
             key=lambda o: days_until(o.deadline),
         )
         if urgent:
@@ -535,6 +569,15 @@ def merge_conversational_signals(existing: Optional[dict], new_signals: dict) ->
     }
 
 
+def _assistant_record(opp: Opportunity) -> dict:
+    """What the model sees: dates written out in India time, so it never quotes UTC."""
+    record = serialize_opportunity_brief(opp)
+    timed = record.pop("time_known")
+    record["deadline"] = format_ist(opp.deadline, timed)
+    record["event_date"] = format_ist(opp.event_date, timed)
+    return record
+
+
 def answer_assistant_query(
     query: str,
     opportunities: List[Opportunity],
@@ -544,7 +587,9 @@ def answer_assistant_query(
     chat_history: Optional[List[dict]] = None,
 ) -> dict:
     """Answer student questions using Google Gemini grounded in DB records, with local RAG fallback."""
-    active_opps = [o for o in opportunities if o.status == "published"]
+    # Closed events are never suggested. The one the student is looking at stays, so questions
+    # about it can still be answered.
+    active_opps = [o for o in opportunities if o.status == "published" and (is_open(o) or o.id == focused_opp_id)]
     is_platform_q = _is_platform_info_query(query)
 
     matched_opps, intent_mode = (
@@ -562,7 +607,7 @@ def answer_assistant_query(
     opp_lookup = {o.id: o for o in active_opps}
     # Give Gemini full visibility across active opportunities (prioritizing top retrieved matches)
     ordered_pool = matched_opps + [o for o in active_opps if o not in matched_opps]
-    context_records = [serialize_opportunity_brief(o) for o in ordered_pool[:15]]
+    context_records = [_assistant_record(o) for o in ordered_pool[:15]]
 
     profile_summary = None
     if use_profile and user and user.role == "student":
@@ -586,6 +631,8 @@ def answer_assistant_query(
             "3. If no opportunity in DATABASE_OPPORTUNITIES truly matches the user's request, clearly say no matching opportunity currently exists and set opportunity_ids to [].\n"
             "4. If STUDENT_PROFILE is provided, personalise recommendations and explain WHY each fits their year, department, or skills.\n"
             "5. Always suggest practical next steps.\n"
+            "5a. Dates and times are in India time (IST). Quote them exactly as given, never in UTC, and do not state a time when none is given.\n"
+            "5b. If registration_open is false, say registration has closed and never suggest registering for it.\n"
             "6. Extract 0-4 short sanitized interest/skill topic tags (e.g. 'Robotics', 'Python', 'AI', 'Hackathon') ONLY if the user expressed interest in them (no personal data).\n"
             "7. Return valid JSON ONLY with schema:\n"
             '{"reply": "markdown string", "opportunity_ids": [int], "next_steps": ["string"], "learned_topics": ["string"]}'
@@ -681,7 +728,9 @@ def answer_assistant_query(
             "reply": reply,
             "opportunities": [serialize_opportunity_brief(opp)],
             "next_steps": [
-                f"Register before {opp.deadline.strftime('%d %b %Y')} if eligible",
+                f"Register before {format_ist(opp.deadline)} if eligible"
+                if is_open(opp)
+                else "Registration has closed. Browse Explore for events that are still open",
                 "Check the Teammate Finder tab on this event if you need partners",
             ],
             "engine": "grounded-local-rag",
@@ -801,12 +850,14 @@ def generate_prep_roadmap(opp: Opportunity, user: Optional[User]) -> dict:
             f"Leverage your strengths in {', '.join(matched[:2]) or 'core concepts'} by building a quick starter template."
         )
 
-    steps.append(
-        f"Review eligibility ({opp.eligibility}) and prepare any required team details before {opp.deadline.strftime('%d %b %Y')}."
-    )
-    steps.append(
-        f"Check the Teammate Finder or arrive 15 mins early at {opp.venue} ({opp.mode}) with your laptop/ID."
-    )
+    before = f" before {format_ist(opp.deadline)}" if is_open(opp) else ""
+    steps.append(f"Review eligibility ({opp.eligibility}) and prepare any required team details{before}.")
+    if opp.mode == "Online":
+        steps.append("Check your internet connection and any accounts you need, and join a few minutes early.")
+    elif opp.is_external:
+        steps.append(f"Check the organiser's site for entry rules, and plan your travel to {opp.venue}.")
+    else:
+        steps.append(f"Check the Teammate Finder, and arrive 15 minutes early at {opp.venue} with your laptop and ID.")
 
     return {
         "matched_skills": matched,

@@ -45,7 +45,7 @@ Aligned with **UN SDG 4 – Quality Education**, **OPEN DOORS** centralises scat
 
 | Role | Can do |
 | :--- | :--- |
-| **Student** | Browse, search and filter open opportunities; share links to outside opportunities for review; get AI match scores and prep plans; register (deadline, capacity and year eligibility enforced) and cancel; save events; post teammate requests, questions and reviews (reviews only for events they registered for); get notified of changes; change password; delete their account. |
+| **Student** | Browse, search and filter open opportunities; share links to outside opportunities for review; get AI match scores and prep plans; register (deadline, capacity and year eligibility enforced) and cancel; save events; post teammate requests, questions and reviews (reviews only for events they registered for, once the event has started); get notified of changes; change password; delete their account. |
 | **Organiser (club)** | Sign up and wait for admin approval; publish, edit, close/reopen and delete their events; AI-fill the form from a WhatsApp notice or PDF; see participants and download them as CSV; moderate their events' discussions; get notified of new questions. Registered students are notified automatically when the date, venue or mode changes, or the event is closed or cancelled. |
 | **Admin** | Add, pause, run and delete import sources; review imported and shared listings; approve or revoke clubs; activate, deactivate, reset passwords of, or delete accounts (search + paging); feature, archive or take down any event (a takedown cannot be undone by the club); delete any review or post. At least one active admin always remains. |
 

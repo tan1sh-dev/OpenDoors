@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -12,7 +13,9 @@ if tmp_db.exists():
     tmp_db.unlink()
 os.environ["DATABASE_URL"] = f"sqlite:///{tmp_db}"
 
+from app.database import SessionLocal  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Opportunity  # noqa: E402
 
 
 def test_full_open_doors_platform():
@@ -122,6 +125,12 @@ def test_full_open_doors_platform():
             assert plat["engine"].startswith("gemini") or plat["engine"] == "platform-knowledge-rag"
 
         # 6b. Event Feedback & Discussion + AI Summary
+        db = SessionLocal()  # reviews open once the event has started
+        db.query(Opportunity).filter(Opportunity.id == target_id).update(
+            {"event_date": datetime.now(timezone.utc) - timedelta(hours=1)}
+        )
+        db.commit()
+        db.close()
         fb_res = client.post(
             f"/api/opportunities/{target_id}/feedback",
             json={"rating": 5, "comment": "Super helpful mentors and great SDG 4 alignment!"},
@@ -202,6 +211,7 @@ def test_full_open_doors_platform():
         assert parsed.status_code == 200
         assert parsed.json()["category"] == "Workshop"
 
+        now = datetime.now(timezone.utc)
         created = client.post(
             "/api/opportunities",
             json={
@@ -211,8 +221,8 @@ def test_full_open_doors_platform():
                 "eligibility": "All years",
                 "venue": "CSE Seminar Hall",
                 "mode": "Offline",
-                "deadline": "2026-12-20T18:00:00Z",
-                "event_date": "2026-12-25T10:00:00Z",
+                "deadline": (now + timedelta(days=7)).isoformat(),
+                "event_date": (now + timedelta(days=12)).isoformat(),
                 "required_skills": ["Python"],
                 "activity_points": 10,
             },

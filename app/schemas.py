@@ -8,6 +8,7 @@ import re
 from datetime import datetime, timezone
 from typing import Annotated, Any, List, Literal, Optional
 
+from fastapi import Path
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.config import get_settings
@@ -24,6 +25,11 @@ Mode = Literal["Offline", "Online", "Hybrid"]
 Level = Literal["Beginner", "Intermediate", "Advanced"]
 OppStatus = Literal["published", "pending", "archived", "removed"]
 OrganiserOppStatus = Literal["published", "archived"]
+
+# Ids are 32-bit integers in the database; anything larger cannot exist and must not reach it.
+MAX_ID = 2**31 - 1
+RowId = Annotated[int, Path(ge=1, le=MAX_ID)]
+BodyId = Annotated[int, Field(ge=1, le=MAX_ID)]
 
 ShortText = Annotated[str, Field(min_length=1, max_length=60)]
 
@@ -271,7 +277,7 @@ class RegistrationRequest(StrictModel):
 class ChatRequest(StrictModel):
     message: str = Field(..., min_length=1, max_length=1500)
     session_id: str = Field(default="default", min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_\-]+$")
-    opportunity_id: Optional[int] = None
+    opportunity_id: Optional[BodyId] = None
     use_profile: Optional[bool] = None
 
 
@@ -293,7 +299,7 @@ class EventFeedbackRequest(StrictModel):
 
 class EventDiscussionRequest(StrictModel):
     message: str = Field(..., min_length=2, max_length=1000)
-    parent_id: Optional[int] = None
+    parent_id: Optional[BodyId] = None
 
 
 class GeminiKeyTestRequest(StrictModel):

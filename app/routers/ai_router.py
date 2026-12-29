@@ -12,6 +12,7 @@ from app.security import client_ip, limiter, rate_limit
 from app.ai_engine import (
     answer_assistant_query,
     extract_conversation_signals,
+    is_open,
     merge_conversational_signals,
     parse_notice_text,
     score_opportunity_for_user,
@@ -229,7 +230,7 @@ def get_ai_recommendations(
     db: Session = Depends(get_db),
     user: Optional[User] = Depends(get_current_user_optional),
 ):
-    opps = public_opportunities(db).all()
+    opps = [o for o in public_opportunities(db).all() if is_open(o)]
     recs = []
     for o in opps:
         item = serialize_opportunity_brief(o)

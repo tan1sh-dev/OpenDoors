@@ -11,6 +11,7 @@ from app.ai_engine import score_opportunity_for_user, serialize_opportunity_brie
 from app.auth import get_current_user, require_role
 from app.database import get_db
 from app.models import Notification, Opportunity, Registration, SavedOpportunity, User
+from app.schemas import RowId
 
 router = APIRouter(prefix="/api/student", tags=["Student Dashboard"])
 notifications_router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
@@ -131,7 +132,7 @@ def get_student_dashboard(
 
 @router.post("/notifications/{notif_id}/read")
 def mark_notification_read(
-    notif_id: int,
+    notif_id: RowId,
     user: User = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ):

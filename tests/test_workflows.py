@@ -194,6 +194,7 @@ def test_feedback_requires_registration(client, make_opportunity, make_student, 
     stu, _ = make_student()
     assert client.post(f"/api/opportunities/{opp['id']}/feedback", headers=stu, json={"rating": 1, "comment": "never went"}).status_code == 403
     client.post(f"/api/opportunities/{opp['id']}/register", headers=stu, json={})
+    _set_opp(opp["id"], event_date=datetime.now(timezone.utc) - timedelta(hours=1))
     assert client.post(f"/api/opportunities/{opp['id']}/feedback", headers=stu, json={"rating": 5, "comment": "great"}).status_code == 201
     # Posting again updates the same review instead of adding another.
     client.post(f"/api/opportunities/{opp['id']}/feedback", headers=stu, json={"rating": 4, "comment": "good"})
@@ -206,6 +207,7 @@ def test_organiser_cannot_delete_reviews_of_own_event(client, make_opportunity, 
     opp, org = make_opportunity()
     stu, _ = make_student()
     client.post(f"/api/opportunities/{opp['id']}/register", headers=stu, json={})
+    _set_opp(opp["id"], event_date=datetime.now(timezone.utc) - timedelta(hours=1))
     fb = client.post(f"/api/opportunities/{opp['id']}/feedback", headers=stu, json={"rating": 1, "comment": "poorly run"}).json()
     assert client.delete(f"/api/opportunities/{opp['id']}/feedback/{fb['id']}", headers=org).status_code == 403
 

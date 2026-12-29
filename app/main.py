@@ -102,6 +102,9 @@ async def security_headers(request: Request, call_next):
 async def validation_error_handler(request: Request, exc: RequestValidationError):
     """Return one readable message (plus the raw errors) for malformed input."""
     errors = exc.errors()
+    if any((e.get("loc") or ("",))[0] == "path" for e in errors):
+        # An id that is not a possible id is an address that does not exist.
+        return JSONResponse(status_code=404, content={"detail": "Not found"})
     messages = []
     for err in errors[:5]:
         loc = ".".join(str(p) for p in err.get("loc", []) if p not in ("body", "query", "path"))

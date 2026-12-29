@@ -13,7 +13,7 @@ from app.ingest.adapters import KIND_LABELS, NEEDS_URL
 from app.ingest.fetch import FetchError, check_public_url
 from app.ingest.runner import SUBMISSIONS_KIND, SubmissionError, run_source, submit_link
 from app.models import Opportunity, Source, User
-from app.schemas import LinkSubmission, SourceCreate, SourcePatch
+from app.schemas import LinkSubmission, RowId, SourceCreate, SourcePatch
 from app.security import limiter, rate_limit
 
 router = APIRouter(prefix="/api", tags=["Imported listings"])
@@ -105,7 +105,7 @@ def create_source(payload: SourceCreate, user: User = Depends(require_role("admi
 
 @router.patch("/admin/sources/{source_id}")
 def update_source(
-    source_id: int, payload: SourcePatch, user: User = Depends(require_role("admin")), db: Session = Depends(get_db)
+    source_id: RowId, payload: SourcePatch, user: User = Depends(require_role("admin")), db: Session = Depends(get_db)
 ):
     src = _get_source(db, source_id)
     if payload.name is not None:
@@ -125,7 +125,7 @@ def update_source(
 
 @router.delete("/admin/sources/{source_id}")
 def delete_source(
-    source_id: int,
+    source_id: RowId,
     remove_listings: bool = Query(default=False),
     user: User = Depends(require_role("admin")),
     db: Session = Depends(get_db),
@@ -145,7 +145,7 @@ def delete_source(
 
 
 @router.post("/admin/sources/{source_id}/run")
-def run_source_now(source_id: int, user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+def run_source_now(source_id: RowId, user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
     src = _get_source(db, source_id)
     if src.kind == SUBMISSIONS_KIND:
         raise HTTPException(status_code=400, detail="Student submissions arrive on their own; there is nothing to run.")
